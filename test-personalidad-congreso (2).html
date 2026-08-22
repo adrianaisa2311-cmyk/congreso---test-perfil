@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluación de Perfil — Misión Congreso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#12141a;
+    --bg-alt:#1a1d26;
+    --panel:#1f2330;
+    --line:rgba(255,255,255,0.08);
+    --text:#f0eee6;
+    --muted:#8890a3;
+
+    --red:#e4572e;
+    --gold:#f2b134;
+    --green:#2fa88a;
+    --blue:#3e7cff;
+
+    --accent:var(--gold);
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    background: radial-gradient(ellipse at top, #1a1d26 0%, #0e1015 70%);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:repeating-linear-gradient(to bottom, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .app{ width:100%; max-width:560px; position:relative; z-index:1; }
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:0.15em;
+    color:var(--muted);
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .eyebrow .dot{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 8px var(--accent);
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{ 50%{ opacity:0.3; } }
+
+  h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(26px,6vw,36px);
+    line-height:1.1;
+    letter-spacing:-0.01em;
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:32px;
+    margin-top:24px;
+    box-shadow:0 20px 60px -20px rgba(0,0,0,0.6);
+  }
+
+  #screen-start p, .helper{ color:var(--muted); font-size:14.5px; line-height:1.6; margin-top:14px; }
+
+  .role-preview{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:24px; }
+  .role-chip{ text-align:center; padding:12px 4px; border-radius:10px; border:1px solid var(--line); font-family:var(--font-mono); font-size:10.5px; color:var(--muted); }
+  .role-chip .sw{ width:10px; height:10px; border-radius:50%; margin:0 auto 6px; }
+
+  button{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:15px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    transition:transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  }
+  button:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+  button:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .btn-primary{ width:100%; padding:16px; margin-top:28px; background:var(--accent); color:#14161c; letter-spacing:0.02em; }
+  .btn-primary:hover:not(:disabled){ transform:translateY(-2px); filter:brightness(1.08); }
+  .btn-primary:active{ transform:translateY(0); }
+
+  .field{ margin-top:18px; }
+  .field label{ display:block; font-family:var(--font-mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px; }
+  .field input{
+    width:100%; background:var(--bg-alt); border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; color:var(--text); font-family:var(--font-body); font-size:15px;
+  }
+  .field input:focus{ outline:none; border-color:var(--accent); }
+  .error-msg{ color:var(--red); font-size:12.5px; margin-top:8px; font-family:var(--font-mono); display:none; }
+
+  .progress-row{ display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  .progress-track{ flex:1; height:6px; background:rgba(255,255,255,0.08); border-radius:99px; overflow:hidden; }
+  .progress-fill{
+    height:100%; width:0%;
+    background:linear-gradient(90deg, var(--blue), var(--green), var(--gold), var(--red));
+    background-size:400% 100%;
+    transition:width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-count{ font-family:var(--font-mono); font-size:12px; color:var(--muted); white-space:nowrap; }
+
+  .q-label{ font-family:var(--font-mono); font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; margin:20px 0 8px; }
+  .q-text{ font-family:var(--font-display); font-size:clamp(18px,4vw,22px); font-weight:700; line-height:1.35; margin-bottom:22px; min-height:60px; }
+
+  .options{ display:flex; flex-direction:column; gap:10px; }
+  .opt{
+    text-align:left; background:var(--bg-alt); border:1px solid var(--line); color:var(--text);
+    padding:16px 18px; font-family:var(--font-body); font-weight:500; font-size:15px; line-height:1.4;
+    border-radius:12px; position:relative; display:flex; align-items:center; gap:12px;
+  }
+  .opt .key{
+    font-family:var(--font-mono); font-size:11px; color:var(--muted); border:1px solid var(--line);
+    border-radius:6px; width:22px; height:22px; display:flex; align-items:center; justify-content:center; flex:none;
+  }
+  .opt:hover{ border-color:rgba(255,255,255,0.25); transform:translateX(4px); }
+  .opt.selected{ border-color:var(--accent); background:rgba(242,177,52,0.08); }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .chip{
+    background:var(--bg-alt); border:1px solid var(--line); color:var(--text);
+    padding:10px 16px; border-radius:99px; font-family:var(--font-body); font-size:13.5px; font-weight:500;
+  }
+  .chip:hover{ border-color:rgba(255,255,255,0.25); }
+  .chip.selected{ border-color:var(--accent); background:rgba(242,177,52,0.12); color:var(--accent); }
+
+  #screen-quiz .card, #screen-demo .card{ transition:opacity 0.25s ease, transform 0.25s ease; }
+
+  #screen-loading{ text-align:center; }
+  .spinner{
+    width:40px; height:40px; margin:40px auto 20px;
+    border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%;
+    animation:spin 0.9s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .loading-text{ font-family:var(--font-mono); font-size:13px; color:var(--muted); letter-spacing:0.05em; }
+
+  #screen-result{ text-align:center; }
+  .badge{ position:relative; margin:0 auto; width:100%; max-width:340px; border-radius:18px; padding:2px; background:linear-gradient(135deg, var(--role-color,var(--gold)), transparent 60%); }
+  .badge-inner{ background:#0f1117; border-radius:16px; padding:28px 24px 24px; position:relative; overflow:hidden; }
+  .badge-inner::after{ content:""; position:absolute; top:-40%; right:-30%; width:220px; height:220px; background:var(--role-color,var(--gold)); filter:blur(70px); opacity:0.35; }
+  .badge-icon{ font-size:40px; margin-bottom:8px; position:relative; }
+  .badge-role{ font-family:var(--font-display); font-size:24px; font-weight:700; color:var(--role-color,var(--gold)); letter-spacing:0.02em; position:relative; }
+  .badge-sub{ font-family:var(--font-mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.12em; margin-top:4px; position:relative; }
+  .badge-desc{ margin-top:14px; font-size:14px; color:#d4d2c9; line-height:1.55; position:relative; }
+
+  .team-box{
+    margin-top:18px; padding:16px; border-radius:12px; background:rgba(255,255,255,0.03);
+    border:1px dashed var(--line); position:relative;
+  }
+  .team-box .tlabel{ font-family:var(--font-mono); font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; }
+  .team-box .tvalue{ font-family:var(--font-display); font-size:20px; font-weight:700; margin-top:4px; color:var(--text); }
+
+  #qrBox{ display:flex; justify-content:center; margin-top:16px; background:#fff; padding:12px; border-radius:12px; width:fit-content; margin-left:auto; margin-right:auto; position:relative; }
+
+  .badge-code{ margin-top:14px; font-family:var(--font-mono); font-size:10.5px; color:var(--muted); letter-spacing:0.06em; border-top:1px dashed var(--line); padding-top:12px; position:relative; }
+
+  .traits{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:16px; }
+  .trait{ font-family:var(--font-mono); font-size:11px; padding:6px 12px; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+
+  .btn-secondary{ background:transparent; border:1px solid var(--line); color:var(--muted); padding:12px 20px; margin-top:24px; font-size:13px; }
+  .btn-secondary:hover{ color:var(--text); border-color:rgba(255,255,255,0.3); }
+
+  .demo-note{
+    margin-top:16px; font-family:var(--font-mono); font-size:10.5px; color:var(--muted);
+    background:rgba(255,255,255,0.03); border:1px solid var(--line); border-radius:8px; padding:10px 12px;
+  }
+
+  .hidden{ display:none; }
+
+  @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+  @media (max-width:420px){ .card{ padding:22px; } .role-preview{ grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- START -->
+  <div id="screen-start">
+    <div class="eyebrow"><span class="dot"></span> MISIÓN · CONGRESO ESCAPE ROOM</div>
+    <h1>Antes de la misión,<br>descubre tu rol.</h1>
+    <div class="card">
+      <p>Vas a responder unas preguntas rápidas. Al final descubrirás tu rol, tu equipo asignado y recibirás el código QR que llevarás en tu pulsera el día del evento.</p>
+      <div class="role-preview">
+        <div class="role-chip"><div class="sw" style="background:var(--red)"></div>ESTRATEGA</div>
+        <div class="role-chip"><div class="sw" style="background:var(--gold)"></div>CONECTOR</div>
+        <div class="role-chip"><div class="sw" style="background:var(--green)"></div>GUARDIÁN</div>
+        <div class="role-chip"><div class="sw" style="background:var(--blue)"></div>ANALISTA</div>
+      </div>
+      <button class="btn-primary" onclick="goTo('screen-register')">COMENZAR REGISTRO →</button>
+    </div>
+  </div>
+
+  <!-- REGISTRO -->
+  <div id="screen-register" class="hidden">
+    <div class="eyebrow"><span class="dot"></span> PASO 1 DE 3 · TUS DATOS</div>
+    <div class="card">
+      <div class="field">
+        <label>Nombre completo</label>
+        <input type="text" id="inpName" placeholder="Ej. María José Pérez">
+      </div>
+      <div class="field">
+        <label>Correo electrónico</label>
+        <input type="email" id="inpEmail" placeholder="tucorreo@ejemplo.com">
+      </div>
+      <div class="error-msg" id="registerError">Completa tu nombre y un correo válido para continuar.</div>
+      <button class="btn-primary" onclick="submitRegister()">CONTINUAR →</button>
+    </div>
+  </div>
+
+  <!-- DEMOGRÁFICO -->
+  <div id="screen-demo" class="hidden">
+    <div class="eyebrow"><span class="dot"></span> PASO 2 DE 3 · SOBRE TI</div>
+    <div class="card">
+      <div class="q-label">Rango de edad</div>
+      <div class="options" id="ageOptions"></div>
+
+      <div class="q-label" style="margin-top:26px;">Tus actividades favoritas (elige hasta 3)</div>
+      <div class="chips" id="activityChips"></div>
+
+      <div class="error-msg" id="demoError">Selecciona tu edad y al menos una actividad.</div>
+      <button class="btn-primary" onclick="submitDemo()">CONTINUAR →</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="screen-quiz" class="hidden">
+    <div class="eyebrow"><span class="dot"></span> PASO 3 DE 3 · EVALUANDO PERFIL</div>
+    <div class="card">
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-count" id="progressCount">1 / 12</div>
+      </div>
+      <div class="q-label">Situación</div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="qOptions"></div>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="screen-loading" class="hidden">
+    <div class="card">
+      <div class="spinner"></div>
+      <div class="loading-text">DESCIFRANDO TU PERFIL Y ASIGNANDO EQUIPO...</div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="screen-result" class="hidden">
+    <div class="eyebrow" style="justify-content:center"><span class="dot"></span> PERFIL DESBLOQUEADO</div>
+    <div class="badge" id="badgeOuter">
+      <div class="badge-inner">
+        <div class="badge-icon" id="rIcon"></div>
+        <div class="badge-role" id="rRole"></div>
+        <div class="badge-sub" id="rSub"></div>
+        <div class="badge-desc" id="rDesc"></div>
+
+        <div class="team-box">
+          <div class="tlabel">Tu equipo asignado</div>
+          <div class="tvalue" id="rTeam"></div>
+        </div>
+
+        <div id="qrBox"><div id="qrCanvas"></div></div>
+
+        <div class="traits" id="rTraits"></div>
+        <div class="badge-code" id="rCode"></div>
+      </div>
+    </div>
+    <div class="demo-note" id="demoNote"></div>
+    <button class="btn-secondary" onclick="restart()">↺ Repetir evaluación</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN — reemplaza esto tras desplegar el backend
+   ============================================================ */
+const CONFIG = {
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyIVmHRItjZ1uRakO8IS_EuptUX9jP3V6lN3_Ff07E9-Hab72vqgPHKCio_-c_lUQ5M/exec",
+};
+
+/* ============================================================
+   DATOS DEL TEST
+   ============================================================ */
+const AGE_RANGES = ["11 a 12 años", "13 a 14 años", "15 a 16 años", "17 a 19 años"];
+
+const ACTIVITIES = [
+  "Deportes", "Arte y música", "Tecnología y gaming", "Lectura y escritura",
+  "Aire libre y aventura", "Juegos de mesa/estrategia", "Voluntariado y comunidad",
+  "Teatro y actuación", "Debate y oratoria", "Ciencia y experimentos"
+];
+
+const PROFILES = {
+  lider: { key:'lider', role:'ESTRATEGA', color:'var(--red)', icon:'🧭',
+    sub:'Rol de mando', desc:'Tomas decisiones rápido y no te paralizas bajo presión. En el escape room, eres quien organiza al equipo cuando el reloj corre.',
+    traits:['Decisión','Iniciativa','Metas'] },
+  influyente: { key:'influyente', role:'CONECTOR', color:'var(--gold)', icon:'⚡',
+    sub:'Rol de energía', desc:'Contagias energía y mantienes al grupo motivado. Cuando el ánimo baja en una estación difícil, tú lo levantas.',
+    traits:['Carisma','Motivación','Comunicación'] },
+  colaborador: { key:'colaborador', role:'GUARDIÁN', color:'var(--green)', icon:'🛡️',
+    sub:'Rol de soporte', desc:'Escuchas antes de hablar y sostienes al equipo cuando hay tensión. Evitas que el grupo se fragmente en el momento clave.',
+    traits:['Empatía','Paciencia','Mediación'] },
+  analitico: { key:'analitico', role:'ANALISTA', color:'var(--blue)', icon:'🔍',
+    sub:'Rol de lógica', desc:'Piensas antes de actuar y detectas el detalle que otros pasan por alto. En cada estación, eres quien realmente descifra el enigma.',
+    traits:['Precisión','Lógica','Observación'] }
+};
+
+const QUESTIONS = [
+  { text:"Llegan a una estación nueva y nadie sabe qué hacer. Tu primer instinto es:",
+    options:[ {t:"Proponer un plan y repartir tareas ya mismo", p:'lider'}, {t:"Preguntar en voz alta quién tiene ideas", p:'influyente'}, {t:"Revisar con calma que todos entendieron", p:'colaborador'}, {t:"Leer de nuevo la pista completa antes de mover un dedo", p:'analitico'} ]},
+  { text:"Un compañero se equivocó y les hizo perder tiempo valioso. Tú:",
+    options:[ {t:"Rediriges rápido al equipo al siguiente paso", p:'lider'}, {t:"Le quitas peso al error con una broma", p:'influyente'}, {t:"Le preguntas si está bien y necesita ayuda", p:'colaborador'}, {t:"Analizas qué falló para que no vuelva a pasar", p:'analitico'} ]},
+  { text:"En una votación grupal hay empate. Prefieres:",
+    options:[ {t:"Decidir tú para no perder más tiempo", p:'lider'}, {t:"Convencer al grupo con entusiasmo", p:'influyente'}, {t:"Buscar una tercera opción que combine ambas", p:'colaborador'}, {t:"Pedir un dato extra antes de decidir", p:'analitico'} ]},
+  { text:"Te dan un acertijo con números y símbolos raros. Lo primero que haces:",
+    options:[ {t:"Probar combinaciones rápido, por ensayo y error", p:'lider'}, {t:"Pensarlo en voz alta con el equipo", p:'influyente'}, {t:"Dejar que el más cómodo con números lo intente", p:'colaborador'}, {t:"Buscar un patrón antes de tocar nada", p:'analitico'} ]},
+  { text:"Tu equipo va último en tiempo y hay tensión. Tú:",
+    options:[ {t:"Marcas el ritmo: 'vamos, no hay tiempo'", p:'lider'}, {t:"Subes el ánimo, esto también es para divertirse", p:'influyente'}, {t:"Cuidas que nadie se sienta señalado", p:'colaborador'}, {t:"Revisas si repiten el mismo error en cada estación", p:'analitico'} ]},
+  { text:"En un juego de roles dentro de la dinámica, sueles terminar siendo:",
+    options:[ {t:"El que da órdenes o dirige la estrategia", p:'lider'}, {t:"El que anima y hace que todos se involucren", p:'influyente'}, {t:"El que cuida que nadie quede fuera", p:'colaborador'}, {t:"El que resuelve la parte más difícil en silencio", p:'analitico'} ]},
+  { text:"Un guía les da una pista ambigua, casi un trabalenguas. Tu reacción:",
+    options:[ {t:"Pedir que la repita una vez y avanzar", p:'lider'}, {t:"Reírte y usarla para relajar al grupo", p:'influyente'}, {t:"Confirmar que todos interpretaron lo mismo", p:'colaborador'}, {t:"Escribirla para analizarla con calma", p:'analitico'} ]},
+  { text:"Tu arma secreta para el congreso sería:",
+    options:[ {t:"Decidir rápido bajo presión", p:'lider'}, {t:"Romper el hielo con cualquiera", p:'influyente'}, {t:"Paciencia infinita para sostener al equipo", p:'colaborador'}, {t:"Ojo clínico para el detalle que otros no ven", p:'analitico'} ]},
+  { text:"Dos compañeros no se conocen y hay silencio incómodo. Tú:",
+    options:[ {t:"Les asignas una tarea juntos", p:'lider'}, {t:"Inicias la conversación con una pregunta divertida", p:'influyente'}, {t:"Te quedas cerca por si necesitan compañía", p:'colaborador'}, {t:"No te preocupa, prefieres enfocarte en el reto", p:'analitico'} ]},
+  { text:"Algo no sale como esperabas en una estación. Tu primer pensamiento:",
+    options:[ {t:"'Cambiemos de estrategia ya'", p:'lider'}, {t:"'Lo importante es pasarla bien'", p:'influyente'}, {t:"'¿Todos están bien? Sigamos juntos'", p:'colaborador'}, {t:"'¿Qué parte del razonamiento falló?'", p:'analitico'} ]},
+  { text:"Te piden ser vocero de tu equipo frente a los organizadores. Tú:",
+    options:[ {t:"Aceptas y expones los resultados directo", p:'lider'}, {t:"Aceptas encantado, te gusta hablar en público", p:'influyente'}, {t:"Prefieres apoyar desde atrás", p:'colaborador'}, {t:"Aceptas solo si puedes preparar bien lo que dirás", p:'analitico'} ]},
+  { text:"Al final del día, lo que más te satisface sería:",
+    options:[ {t:"Haber liderado a tu equipo a un buen resultado", p:'lider'}, {t:"Haber hecho amigos nuevos y reído mucho", p:'influyente'}, {t:"Que todo el equipo haya terminado unido", p:'colaborador'}, {t:"Haber resuelto el enigma más difícil del día", p:'analitico'} ]},
+];
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+let state = { name:'', email:'', ageRange:'', activities:[], current:0, scores:{ lider:0, influyente:0, colaborador:0, analitico:0 } };
+
+function goTo(id){
+  document.querySelectorAll('.app > div').forEach(d => d.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+/* ---------- PASO 1: registro ---------- */
+function submitRegister(){
+  const name = document.getElementById('inpName').value.trim();
+  const email = document.getElementById('inpEmail').value.trim();
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!name || !emailOk){
+    document.getElementById('registerError').style.display = 'block';
+    return;
+  }
+  document.getElementById('registerError').style.display = 'none';
+  state.name = name; state.email = email;
+  renderDemoScreen();
+  goTo('screen-demo');
+}
+
+/* ---------- PASO 2: demográfico ---------- */
+function renderDemoScreen(){
+  const ageEl = document.getElementById('ageOptions');
+  ageEl.innerHTML = '';
+  AGE_RANGES.forEach(age => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'opt';
+    btn.innerHTML = '<span>' + age + '</span>';
+    btn.onclick = () => {
+      document.querySelectorAll('#ageOptions .opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      state.ageRange = age;
+    };
+    ageEl.appendChild(btn);
+  });
+
+  const chipsEl = document.getElementById('activityChips');
+  chipsEl.innerHTML = '';
+  state.activities = [];
+  ACTIVITIES.forEach(act => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = act;
+    chip.onclick = () => {
+      const idx = state.activities.indexOf(act);
+      if (idx > -1){
+        state.activities.splice(idx,1);
+        chip.classList.remove('selected');
+      } else {
+        if (state.activities.length >= 3) return;
+        state.activities.push(act);
+        chip.classList.add('selected');
+      }
+    };
+    chipsEl.appendChild(chip);
+  });
+}
+
+function submitDemo(){
+  if (!state.ageRange || state.activities.length === 0){
+    document.getElementById('demoError').style.display = 'block';
+    return;
+  }
+  document.getElementById('demoError').style.display = 'none';
+  state.current = 0;
+  state.scores = { lider:0, influyente:0, colaborador:0, analitico:0 };
+  renderQuestion();
+  goTo('screen-quiz');
+}
+
+/* ---------- PASO 3: quiz de personalidad ---------- */
+function renderQuestion(){
+  const q = QUESTIONS[state.current];
+  document.getElementById('progressCount').textContent = (state.current+1) + ' / ' + QUESTIONS.length;
+  document.getElementById('progressFill').style.width = (state.current / QUESTIONS.length * 100) + '%';
+  document.getElementById('qText').textContent = q.text;
+
+  const keys = ['A','B','C','D'];
+  const optsEl = document.getElementById('qOptions');
+  optsEl.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = '<span class="key">' + keys[i] + '</span><span>' + opt.t + '</span>';
+    btn.onclick = () => selectOption(opt.p, btn);
+    optsEl.appendChild(btn);
+  });
+}
+
+function selectOption(profile, btnEl){
+  document.querySelectorAll('#qOptions .opt').forEach(b => b.disabled = true);
+  btnEl.classList.add('selected');
+  state.scores[profile]++;
+
+  setTimeout(() => {
+    state.current++;
+    if (state.current < QUESTIONS.length){
+      renderQuestion();
+    } else {
+      document.getElementById('progressFill').style.width = '100%';
+      setTimeout(finishQuiz, 350);
+    }
+  }, 260);
+}
+
+/* ---------- Envío al backend + resultado ---------- */
+async function finishQuiz(){
+  goTo('screen-loading');
+
+  let topKey = 'lider', topVal = -1;
+  for (const k in state.scores){
+    if (state.scores[k] > topVal){ topVal = state.scores[k]; topKey = k; }
+  }
+
+  const payload = {
+    name: state.name,
+    email: state.email,
+    ageRange: state.ageRange,
+    activities: state.activities,
+    dominantProfile: topKey,
+    scores: state.scores
+  };
+
+  let assignment;
+  let usedFallback = false;
+
+  try {
+    if (!CONFIG.SCRIPT_URL || CONFIG.SCRIPT_URL.indexOf('PEGA_AQUI') > -1){
+      throw new Error('Backend no configurado todavía');
+    }
+    const res = await fetch(CONFIG.SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' }, // evita preflight CORS con Apps Script
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Error del backend');
+    assignment = data;
+  } catch (err){
+    usedFallback = true;
+    assignment = simulateLocalAssignment(topKey);
+  }
+
+  showResult(topKey, assignment, usedFallback);
+}
+
+/* Simulación local SOLO para probar el prototipo sin backend desplegado */
+function simulateLocalAssignment(profile){
+  const COLORS = ['ROJO','NARANJA','AMARILLO','VERDE','TURQUESA','AZUL','ÍNDIGO','MORADO','ROSA','GRIS'];
+  const teamId = Math.floor(Math.random()*100) + 1;
+  const color = COLORS[(teamId - 1) % COLORS.length];
+  const qrValue = 'EQ' + String(teamId).padStart(3,'0') + '-' + Math.random().toString(36).slice(2,8).toUpperCase();
+  return { ok:true, teamId, color, qrValue };
+}
+
+function showResult(topKey, assignment, usedFallback){
+  const p = PROFILES[topKey];
+
+  document.getElementById('badgeOuter').style.setProperty('--role-color', p.color);
+  document.getElementById('rIcon').textContent = p.icon;
+  document.getElementById('rRole').textContent = p.role;
+  document.getElementById('rSub').textContent = p.sub;
+  document.getElementById('rDesc').textContent = p.desc;
+  document.getElementById('rTeam').textContent = 'Equipo ' + String(assignment.teamId).padStart(3,'0') + ' · ' + assignment.color;
+
+  const traitsEl = document.getElementById('rTraits');
+  traitsEl.innerHTML = '';
+  p.traits.forEach(t => {
+    const span = document.createElement('span');
+    span.className = 'trait';
+    span.textContent = t;
+    traitsEl.appendChild(span);
+  });
+
+  document.getElementById('rCode').textContent = 'CÓDIGO QR: ' + assignment.qrValue;
+
+  const qrCanvas = document.getElementById('qrCanvas');
+  qrCanvas.innerHTML = '';
+  new QRCode(qrCanvas, { text: assignment.qrValue, width: 140, height: 140, colorDark:"#0f1117", colorLight:"#ffffff" });
+
+  const note = document.getElementById('demoNote');
+  note.textContent = usedFallback
+    ? '⚠ Modo demo: el backend aún no está conectado, así que este equipo fue simulado localmente y no se guardó en ninguna base de datos.'
+    : '✓ Registro guardado y equipo asignado por el sistema central.';
+
+  goTo('screen-result');
+}
+
+function restart(){
+  state = { name:'', email:'', ageRange:'', activities:[], current:0, scores:{ lider:0, influyente:0, colaborador:0, analitico:0 } };
+  document.getElementById('inpName').value = '';
+  document.getElementById('inpEmail').value = '';
+  goTo('screen-start');
+}
+</script>
+
+</body>
+</html>
